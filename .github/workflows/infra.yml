@@ -1,6 +1,12 @@
-name: OIDC Test
+name: Infrastructure
 
 on:
+  push:
+    branches:
+      - develop
+      - stage
+      - main
+
   workflow_dispatch:
 
 permissions:
@@ -11,8 +17,8 @@ env:
   AWS_REGION: us-east-1
 
 jobs:
-  test:
-    name: Test AWS OIDC
+  terraform:
+    name: Terraform
     runs-on: ubuntu-latest
 
     steps:
@@ -29,3 +35,21 @@ jobs:
 
       - name: Verify AWS Identity
         run: aws sts get-caller-identity
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Terraform Init
+        run: terraform init -backend-config=dev.aws.tfbackend
+
+      - name: Terraform Format Check
+        run: terraform fmt -check -recursive
+
+      - name: Terraform Validate
+        run: terraform validate
+
+      - name: Terraform Plan
+        run: terraform plan -out=tfplan -var-file=dev.tfvars
+
+      - name: Terraform Apply
+        run: terraform apply -auto-approve tfplan

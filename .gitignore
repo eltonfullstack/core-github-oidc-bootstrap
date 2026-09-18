@@ -17,6 +17,11 @@ crash.*.log
 *.tfvars
 *.tfvars.json
 
+# Versioned Terraform environment variables
+!dev.tfvars
+!stage.tfvars
+!prod.tfvars
+
 # Override files
 override.tf
 override.tf.json

@@ -1,23 +1,18 @@
-name: infra
+name: OIDC Test
 
 on:
-  push:
-    branches:
-      - develop
-    paths:
-      - "*.tf"
-      - "modules/**"
-      - "dev.tfvars"
-      - ".github/workflows/infra.yml"
-
   workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
 
 env:
   AWS_REGION: us-east-1
 
 jobs:
-  deploy:
-    name: Terraform Deploy
+  test:
+    name: Test AWS OIDC
     runs-on: ubuntu-latest
 
     steps:
@@ -27,27 +22,10 @@ jobs:
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: arn:aws:iam::051826705770:role/github-actions-oidc-bootstrap
+          role-session-name: github-actions-oidc-bootstrap
+          audience: sts.amazonaws.com
 
       - name: Verify AWS Identity
         run: aws sts get-caller-identity
-
-      - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
-
-      - name: Terraform Init
-        run: terraform init -backend-config=dev.aws.tfbackend
-
-      - name: Terraform Format Check
-        run: terraform fmt -check -recursive
-
-      - name: Terraform Validate
-        run: terraform validate
-
-      - name: Terraform Plan
-        run: terraform plan -out=tfplan -var-file=dev.tfvars
-
-      - name: Terraform Apply
-        run: terraform apply -auto-approve tfplan

@@ -22,10 +22,65 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+
+      # --------------------------------------------------
+      # 1. CHECKOUT
+      # --------------------------------------------------
+
+      - name: "1. Checkout Repository"
         uses: actions/checkout@v4
 
-      - name: Configure AWS Credentials
+
+      # --------------------------------------------------
+      # 2. IDENTIFY ENVIRONMENT
+      # --------------------------------------------------
+
+      - name: "2. Identify Environment"
+        id: environment
+        shell: bash
+        run: |
+          case "${GITHUB_REF_NAME}" in
+            develop)
+              echo "environment=dev" >> "$GITHUB_OUTPUT"
+              echo "tfvars=dev.tfvars" >> "$GITHUB_OUTPUT"
+              echo "backend=dev.aws.tfbackend" >> "$GITHUB_OUTPUT"
+              ;;
+
+            stage)
+              echo "environment=stage" >> "$GITHUB_OUTPUT"
+              echo "tfvars=stage.tfvars" >> "$GITHUB_OUTPUT"
+              echo "backend=stage.aws.tfbackend" >> "$GITHUB_OUTPUT"
+              ;;
+
+            main)
+              echo "environment=prod" >> "$GITHUB_OUTPUT"
+              echo "tfvars=prod.tfvars" >> "$GITHUB_OUTPUT"
+              echo "backend=prod.aws.tfbackend" >> "$GITHUB_OUTPUT"
+              ;;
+
+            *)
+              echo "Unsupported branch: ${GITHUB_REF_NAME}"
+              exit 1
+              ;;
+          esac
+
+          echo ""
+          echo "=========================================="
+          echo "          TERRAFORM ENVIRONMENT"
+          echo "=========================================="
+          echo "Branch:      ${GITHUB_REF_NAME}"
+          echo "Environment: $(grep '^environment=' "$GITHUB_OUTPUT" | cut -d= -f2)"
+          echo "Variables:   $(grep '^tfvars=' "$GITHUB_OUTPUT" | cut -d= -f2)"
+          echo "Backend:     $(grep '^backend=' "$GITHUB_OUTPUT" | cut -d= -f2)"
+          echo "=========================================="
+          echo ""
+
+
+      # --------------------------------------------------
+      # 3. AWS OIDC
+      # --------------------------------------------------
+
+      - name: "3. Configure AWS Credentials"
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-region: ${{ env.AWS_REGION }}
@@ -33,23 +88,128 @@ jobs:
           role-session-name: github-actions-oidc-bootstrap
           audience: sts.amazonaws.com
 
-      - name: Verify AWS Identity
-        run: aws sts get-caller-identity
 
-      - name: Setup Terraform
+      # --------------------------------------------------
+      # 4. AWS IDENTITY
+      # --------------------------------------------------
+
+      - name: "4. Verify AWS Identity"
+        run: |
+          echo ""
+          echo "=========================================="
+          echo "              AWS IDENTITY"
+          echo "=========================================="
+
+          aws sts get-caller-identity
+
+          echo "=========================================="
+          echo ""
+
+
+      # --------------------------------------------------
+      # 5. TERRAFORM SETUP
+      # --------------------------------------------------
+
+      - name: "5. Setup Terraform"
         uses: hashicorp/setup-terraform@v3
 
-      - name: Terraform Init
-        run: terraform init -backend-config=dev.aws.tfbackend
 
-      - name: Terraform Format Check
-        run: terraform fmt -check -recursive
+      # --------------------------------------------------
+      # 6. TERRAFORM VERSION
+      # --------------------------------------------------
 
-      - name: Terraform Validate
-        run: terraform validate
+      - name: "6. Terraform Version"
+        run: |
+          terraform version
 
-      - name: Terraform Plan
-        run: terraform plan -out=tfplan -var-file=dev.tfvars
 
-      - name: Terraform Apply
-        run: terraform apply -auto-approve tfplan
+      # --------------------------------------------------
+      # 7. TERRAFORM INIT
+      # --------------------------------------------------
+
+      - name: "7. Terraform Init"
+        run: |
+          echo ""
+          echo "=========================================="
+          echo "            TERRAFORM INIT"
+          echo "=========================================="
+          echo "Environment: ${{ steps.environment.outputs.environment }}"
+          echo "Backend:     ${{ steps.environment.outputs.backend }}"
+          echo "=========================================="
+          echo ""
+
+          terraform init \
+            -backend-config="${{ steps.environment.outputs.backend }}"
+
+
+      # --------------------------------------------------
+      # 8. TERRAFORM FORMAT
+      # --------------------------------------------------
+
+      - name: "8. Terraform Format Check"
+        run: |
+          echo ""
+          echo "=========================================="
+          echo "        TERRAFORM FORMAT CHECK"
+          echo "=========================================="
+          echo "Environment: ${{ steps.environment.outputs.environment }}"
+          echo "=========================================="
+          echo ""
+
+          terraform fmt -check -recursive
+
+
+      # --------------------------------------------------
+      # 9. TERRAFORM VALIDATE
+      # --------------------------------------------------
+
+      - name: "9. Terraform Validate"
+        run: |
+          echo ""
+          echo "=========================================="
+          echo "           TERRAFORM VALIDATE"
+          echo "=========================================="
+          echo "Environment: ${{ steps.environment.outputs.environment }}"
+          echo "=========================================="
+          echo ""
+
+          terraform validate
+
+
+      # --------------------------------------------------
+      # 10. TERRAFORM PLAN
+      # --------------------------------------------------
+
+      - name: "10. Terraform Plan"
+        run: |
+          echo ""
+          echo "=========================================="
+          echo "             TERRAFORM PLAN"
+          echo "=========================================="
+          echo "Environment: ${{ steps.environment.outputs.environment }}"
+          echo "Variables:   ${{ steps.environment.outputs.tfvars }}"
+          echo "=========================================="
+          echo ""
+
+          terraform plan \
+            -out=tfplan \
+            -var-file="${{ steps.environment.outputs.tfvars }}"
+
+
+      # --------------------------------------------------
+      # 11. TERRAFORM APPLY
+      # --------------------------------------------------
+
+      - name: "11. Terraform Apply"
+        run: |
+          echo ""
+          echo "=========================================="
+          echo "            TERRAFORM APPLY"
+          echo "=========================================="
+          echo "Environment: ${{ steps.environment.outputs.environment }}"
+          echo "=========================================="
+          echo ""
+
+          terraform apply \
+            -auto-approve \
+            tfplan

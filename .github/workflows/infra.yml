@@ -3,8 +3,6 @@ name: Infrastructure
 on:
   push:
     branches:
-      - develop
-      - stage
       - main
 
   workflow_dispatch:
@@ -19,78 +17,14 @@ env:
 jobs:
 
   # ==========================================================
-  # 1. IDENTIFY ENVIRONMENT
-  # ==========================================================
-
-  environment:
-
-    name: "1. Environment"
-
-    runs-on: ubuntu-latest
-
-    outputs:
-      environment: ${{ steps.environment.outputs.environment }}
-      tfvars: ${{ steps.environment.outputs.tfvars }}
-      backend: ${{ steps.environment.outputs.backend }}
-
-    steps:
-
-      - name: "Identify Environment"
-        id: environment
-        shell: bash
-        run: |
-
-          case "${GITHUB_REF_NAME}" in
-
-            develop)
-              echo "environment=dev" >> "$GITHUB_OUTPUT"
-              echo "tfvars=dev.tfvars" >> "$GITHUB_OUTPUT"
-              echo "backend=dev.aws.tfbackend" >> "$GITHUB_OUTPUT"
-              ;;
-
-            stage)
-              echo "environment=stage" >> "$GITHUB_OUTPUT"
-              echo "tfvars=stage.tfvars" >> "$GITHUB_OUTPUT"
-              echo "backend=stage.aws.tfbackend" >> "$GITHUB_OUTPUT"
-              ;;
-
-            main)
-              echo "environment=prod" >> "$GITHUB_OUTPUT"
-              echo "tfvars=prod.tfvars" >> "$GITHUB_OUTPUT"
-              echo "backend=prod.aws.tfbackend" >> "$GITHUB_OUTPUT"
-              ;;
-
-            *)
-              echo "Unsupported branch: ${GITHUB_REF_NAME}"
-              exit 1
-              ;;
-
-          esac
-
-          echo ""
-          echo "=========================================="
-          echo "          TERRAFORM ENVIRONMENT"
-          echo "=========================================="
-          echo "Branch:      ${GITHUB_REF_NAME}"
-          echo "Environment: $(grep '^environment=' "$GITHUB_OUTPUT" | cut -d= -f2)"
-          echo "Variables:   $(grep '^tfvars=' "$GITHUB_OUTPUT" | cut -d= -f2)"
-          echo "Backend:     $(grep '^backend=' "$GITHUB_OUTPUT" | cut -d= -f2)"
-          echo "=========================================="
-          echo ""
-
-
-  # ==========================================================
-  # 2. TERRAFORM INIT
+  # 1. TERRAFORM INIT
   # ==========================================================
 
   terraform-init:
 
-    name: "2. Terraform Init"
+    name: "1. Terraform Init"
 
     runs-on: ubuntu-latest
-
-    needs:
-      - environment
 
     steps:
 
@@ -137,27 +71,26 @@ jobs:
           echo "=========================================="
           echo "            TERRAFORM INIT"
           echo "=========================================="
-          echo "Environment: ${{ needs.environment.outputs.environment }}"
-          echo "Backend:     ${{ needs.environment.outputs.backend }}"
+          echo "Variables: bootstrap.tfvars"
+          echo "Backend:   bootstrap.aws.tfbackend"
           echo "=========================================="
           echo ""
 
           terraform init \
-            -backend-config="${{ needs.environment.outputs.backend }}"
+            -backend-config="bootstrap.aws.tfbackend"
 
 
   # ==========================================================
-  # 3. TERRAFORM FORMAT CHECK
+  # 2. TERRAFORM FORMAT CHECK
   # ==========================================================
 
   terraform-format:
 
-    name: "3. Terraform Format Check"
+    name: "2. Terraform Format Check"
 
     runs-on: ubuntu-latest
 
     needs:
-      - environment
       - terraform-init
 
     steps:
@@ -177,25 +110,22 @@ jobs:
           echo "=========================================="
           echo "        TERRAFORM FORMAT CHECK"
           echo "=========================================="
-          echo "Environment: ${{ needs.environment.outputs.environment }}"
-          echo "=========================================="
           echo ""
 
           terraform fmt -check -recursive
 
 
   # ==========================================================
-  # 4. TERRAFORM VALIDATE
+  # 3. TERRAFORM VALIDATE
   # ==========================================================
 
   terraform-validate:
 
-    name: "4. Terraform Validate"
+    name: "3. Terraform Validate"
 
     runs-on: ubuntu-latest
 
     needs:
-      - environment
       - terraform-format
 
     steps:
@@ -222,25 +152,22 @@ jobs:
           echo "=========================================="
           echo "           TERRAFORM VALIDATE"
           echo "=========================================="
-          echo "Environment: ${{ needs.environment.outputs.environment }}"
-          echo "=========================================="
           echo ""
 
           terraform validate
 
 
   # ==========================================================
-  # 5. TERRAFORM PLAN
+  # 4. TERRAFORM PLAN
   # ==========================================================
 
   terraform-plan:
 
-    name: "5. Terraform Plan"
+    name: "4. Terraform Plan"
 
     runs-on: ubuntu-latest
 
     needs:
-      - environment
       - terraform-validate
 
     steps:
@@ -260,7 +187,16 @@ jobs:
 
       - name: "Verify AWS Identity"
         run: |
+
+          echo ""
+          echo "=========================================="
+          echo "              AWS IDENTITY"
+          echo "=========================================="
+
           aws sts get-caller-identity
+
+          echo "=========================================="
+          echo ""
 
 
       - name: "Setup Terraform"
@@ -271,7 +207,7 @@ jobs:
         run: |
 
           terraform init \
-            -backend-config="${{ needs.environment.outputs.backend }}"
+            -backend-config="bootstrap.aws.tfbackend"
 
 
       - name: "Terraform Plan"
@@ -281,15 +217,14 @@ jobs:
           echo "=========================================="
           echo "             TERRAFORM PLAN"
           echo "=========================================="
-          echo "Environment: ${{ needs.environment.outputs.environment }}"
-          echo "Variables:   ${{ needs.environment.outputs.tfvars }}"
-          echo "Backend:     ${{ needs.environment.outputs.backend }}"
+          echo "Variables: bootstrap.tfvars"
+          echo "Backend:   bootstrap.aws.tfbackend"
           echo "=========================================="
           echo ""
 
           terraform plan \
-            -out=tfplan \
-            -var-file="${{ needs.environment.outputs.tfvars }}"
+            -var-file="bootstrap.tfvars" \
+            -out="tfplan"
 
 
       - name: "Upload Terraform Plan"
@@ -301,17 +236,16 @@ jobs:
 
 
   # ==========================================================
-  # 6. TERRAFORM APPLY
+  # 5. TERRAFORM APPLY
   # ==========================================================
 
   terraform-apply:
 
-    name: "6. Terraform Apply"
+    name: "5. Terraform Apply"
 
     runs-on: ubuntu-latest
 
     needs:
-      - environment
       - terraform-plan
 
     steps:
@@ -331,7 +265,16 @@ jobs:
 
       - name: "Verify AWS Identity"
         run: |
+
+          echo ""
+          echo "=========================================="
+          echo "              AWS IDENTITY"
+          echo "=========================================="
+
           aws sts get-caller-identity
+
+          echo "=========================================="
+          echo ""
 
 
       - name: "Setup Terraform"
@@ -342,7 +285,7 @@ jobs:
         run: |
 
           terraform init \
-            -backend-config="${{ needs.environment.outputs.backend }}"
+            -backend-config="bootstrap.aws.tfbackend"
 
 
       - name: "Download Terraform Plan"
@@ -358,7 +301,8 @@ jobs:
           echo "=========================================="
           echo "            TERRAFORM APPLY"
           echo "=========================================="
-          echo "Environment: ${{ needs.environment.outputs.environment }}"
+          echo "Variables: bootstrap.tfvars"
+          echo "Backend:   bootstrap.aws.tfbackend"
           echo "=========================================="
           echo ""
 

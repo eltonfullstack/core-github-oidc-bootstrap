@@ -18,7 +18,7 @@ crash.*.log
 *.tfvars.json
 
 # Versioned Terraform environment variables
-!dev.tfvars
+!bootstrap.tfvars
 !stage.tfvars
 !prod.tfvars
 

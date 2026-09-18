@@ -3,8 +3,6 @@ name: Infrastructure
 on:
   push:
     branches:
-      - develop
-      - stage
       - main
 
   workflow_dispatch:
@@ -17,15 +15,24 @@ env:
   AWS_REGION: us-east-1
 
 jobs:
-  terraform:
-    name: Terraform
+
+  # ==========================================================
+  # 1. TERRAFORM INIT
+  # ==========================================================
+
+  terraform-init:
+
+    name: "1. Terraform Init"
+
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+
+      - name: "Checkout Repository"
         uses: actions/checkout@v4
 
-      - name: Configure AWS Credentials
+
+      - name: "Configure AWS Credentials"
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-region: ${{ env.AWS_REGION }}
@@ -33,23 +40,272 @@ jobs:
           role-session-name: github-actions-oidc-bootstrap
           audience: sts.amazonaws.com
 
-      - name: Verify AWS Identity
-        run: aws sts get-caller-identity
 
-      - name: Setup Terraform
+      - name: "Verify AWS Identity"
+        run: |
+
+          echo ""
+          echo "=========================================="
+          echo "              AWS IDENTITY"
+          echo "=========================================="
+
+          aws sts get-caller-identity
+
+          echo "=========================================="
+          echo ""
+
+
+      - name: "Setup Terraform"
         uses: hashicorp/setup-terraform@v3
 
-      - name: Terraform Init
-        run: terraform init -backend-config=dev.aws.tfbackend
 
-      - name: Terraform Format Check
-        run: terraform fmt -check -recursive
+      - name: "Terraform Version"
+        run: |
+          terraform version
 
-      - name: Terraform Validate
-        run: terraform validate
 
-      - name: Terraform Plan
-        run: terraform plan -out=tfplan -var-file=dev.tfvars
+      - name: "Terraform Init"
+        run: |
 
-      - name: Terraform Apply
-        run: terraform apply -auto-approve tfplan
+          echo ""
+          echo "=========================================="
+          echo "            TERRAFORM INIT"
+          echo "=========================================="
+          echo "Variables: bootstrap.tfvars"
+          echo "Backend:   bootstrap.aws.tfbackend"
+          echo "=========================================="
+          echo ""
+
+          terraform init \
+            -backend-config="bootstrap.aws.tfbackend"
+
+
+  # ==========================================================
+  # 2. TERRAFORM FORMAT CHECK
+  # ==========================================================
+
+  terraform-format:
+
+    name: "2. Terraform Format Check"
+
+    runs-on: ubuntu-latest
+
+    needs:
+      - terraform-init
+
+    steps:
+
+      - name: "Checkout Repository"
+        uses: actions/checkout@v4
+
+
+      - name: "Setup Terraform"
+        uses: hashicorp/setup-terraform@v3
+
+
+      - name: "Terraform Format Check"
+        run: |
+
+          echo ""
+          echo "=========================================="
+          echo "        TERRAFORM FORMAT CHECK"
+          echo "=========================================="
+          echo ""
+
+          terraform fmt -check -recursive
+
+
+  # ==========================================================
+  # 3. TERRAFORM VALIDATE
+  # ==========================================================
+
+  terraform-validate:
+
+    name: "3. Terraform Validate"
+
+    runs-on: ubuntu-latest
+
+    needs:
+      - terraform-format
+
+    steps:
+
+      - name: "Checkout Repository"
+        uses: actions/checkout@v4
+
+
+      - name: "Setup Terraform"
+        uses: hashicorp/setup-terraform@v3
+
+
+      - name: "Terraform Init"
+        run: |
+
+          terraform init \
+            -backend=false
+
+
+      - name: "Terraform Validate"
+        run: |
+
+          echo ""
+          echo "=========================================="
+          echo "           TERRAFORM VALIDATE"
+          echo "=========================================="
+          echo ""
+
+          terraform validate
+
+
+  # ==========================================================
+  # 4. TERRAFORM PLAN
+  # ==========================================================
+
+  terraform-plan:
+
+    name: "4. Terraform Plan"
+
+    runs-on: ubuntu-latest
+
+    needs:
+      - terraform-validate
+
+    steps:
+
+      - name: "Checkout Repository"
+        uses: actions/checkout@v4
+
+
+      - name: "Configure AWS Credentials"
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: arn:aws:iam::051826705770:role/github-actions-oidc-bootstrap
+          role-session-name: github-actions-oidc-bootstrap
+          audience: sts.amazonaws.com
+
+
+      - name: "Verify AWS Identity"
+        run: |
+
+          echo ""
+          echo "=========================================="
+          echo "              AWS IDENTITY"
+          echo "=========================================="
+
+          aws sts get-caller-identity
+
+          echo "=========================================="
+          echo ""
+
+
+      - name: "Setup Terraform"
+        uses: hashicorp/setup-terraform@v3
+
+
+      - name: "Terraform Init"
+        run: |
+
+          terraform init \
+            -backend-config="bootstrap.aws.tfbackend"
+
+
+      - name: "Terraform Plan"
+        run: |
+
+          echo ""
+          echo "=========================================="
+          echo "             TERRAFORM PLAN"
+          echo "=========================================="
+          echo "Variables: bootstrap.tfvars"
+          echo "Backend:   bootstrap.aws.tfbackend"
+          echo "=========================================="
+          echo ""
+
+          terraform plan \
+            -var-file="bootstrap.tfvars" \
+            -out="tfplan"
+
+
+      - name: "Upload Terraform Plan"
+        uses: actions/upload-artifact@v4
+        with:
+          name: terraform-plan
+          path: tfplan
+          retention-days: 1
+
+
+  # ==========================================================
+  # 5. TERRAFORM APPLY
+  # ==========================================================
+
+  terraform-apply:
+
+    name: "5. Terraform Apply"
+
+    runs-on: ubuntu-latest
+
+    needs:
+      - terraform-plan
+
+    steps:
+
+      - name: "Checkout Repository"
+        uses: actions/checkout@v4
+
+
+      - name: "Configure AWS Credentials"
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: arn:aws:iam::051826705770:role/github-actions-oidc-bootstrap
+          role-session-name: github-actions-oidc-bootstrap
+          audience: sts.amazonaws.com
+
+
+      - name: "Verify AWS Identity"
+        run: |
+
+          echo ""
+          echo "=========================================="
+          echo "              AWS IDENTITY"
+          echo "=========================================="
+
+          aws sts get-caller-identity
+
+          echo "=========================================="
+          echo ""
+
+
+      - name: "Setup Terraform"
+        uses: hashicorp/setup-terraform@v3
+
+
+      - name: "Terraform Init"
+        run: |
+
+          terraform init \
+            -backend-config="bootstrap.aws.tfbackend"
+
+
+      - name: "Download Terraform Plan"
+        uses: actions/download-artifact@v4
+        with:
+          name: terraform-plan
+
+
+      - name: "Terraform Apply"
+        run: |
+
+          echo ""
+          echo "=========================================="
+          echo "            TERRAFORM APPLY"
+          echo "=========================================="
+          echo "Variables: bootstrap.tfvars"
+          echo "Backend:   bootstrap.aws.tfbackend"
+          echo "=========================================="
+          echo ""
+
+          terraform apply \
+            -auto-approve \
+            tfplan

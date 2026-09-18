@@ -7,6 +7,14 @@ on:
 
   workflow_dispatch:
 
+# ==========================================================
+# AVOID CONCURRENT TERRAFORM EXECUTIONS
+# ==========================================================
+
+concurrency:
+  group: terraform-bootstrap
+  cancel-in-progress: false
+
 permissions:
   contents: read
   id-token: write

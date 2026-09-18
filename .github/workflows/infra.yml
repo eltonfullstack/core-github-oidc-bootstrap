@@ -22,7 +22,7 @@ jobs:
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          aws-region: ${{ env.AWS_REGION }}
+          aws-region: "us-east-1"
           role-to-assume: arn:aws:iam::051826705770:role/github-actions-oidc-bootstrap
           role-session-name: github-actions-oidc-bootstrap
           audience: sts.amazonaws.com

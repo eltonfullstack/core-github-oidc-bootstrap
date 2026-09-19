@@ -13,9 +13,15 @@ variable "github_repository" {
   }
 }
 
-variable "github_oidc_sub" {
-  description = "Subject claim do GitHub OIDC autorizado a assumir a IAM Role."
-  type        = string
+variable "github_oidc_subs" {
+  description = "GitHub Actions OIDC subject claims allowed to assume the role"
+
+  type = list(string)
+
+  validation {
+    condition     = length(var.github_oidc_subs) > 0
+    error_message = "At least one GitHub OIDC subject must be provided."
+  }
 }
 
 variable "oidc_provider_arn" {

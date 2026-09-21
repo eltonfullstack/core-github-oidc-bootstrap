@@ -79,13 +79,13 @@ jobs:
           echo "=========================================="
           echo "            TERRAFORM INIT"
           echo "=========================================="
-          echo "Variables: bootstrap.tfvars"
-          echo "Backend:   bootstrap.aws.tfbackend"
+          echo "Variables: dev.tfvars"
+          echo "Backend:   dev.aws.tfbackend"
           echo "=========================================="
           echo ""
 
           terraform init \
-            -backend-config="bootstrap.aws.tfbackend"
+            -backend-config="dev.aws.tfbackend"
 
 
   # ==========================================================
@@ -215,7 +215,7 @@ jobs:
         run: |
 
           terraform init \
-            -backend-config="bootstrap.aws.tfbackend"
+            -backend-config="dev.aws.tfbackend"
 
 
       - name: "Terraform Plan"
@@ -225,13 +225,13 @@ jobs:
           echo "=========================================="
           echo "             TERRAFORM PLAN"
           echo "=========================================="
-          echo "Variables: bootstrap.tfvars"
-          echo "Backend:   bootstrap.aws.tfbackend"
+          echo "Variables: dev.tfvars"
+          echo "Backend:   dev.aws.tfbackend"
           echo "=========================================="
           echo ""
 
           terraform plan \
-            -var-file="bootstrap.tfvars" \
+            -var-file="dev.tfvars" \
             -out="tfplan"
 
 
@@ -293,7 +293,7 @@ jobs:
         run: |
 
           terraform init \
-            -backend-config="bootstrap.aws.tfbackend"
+            -backend-config="dev.aws.tfbackend"
 
 
       - name: "Download Terraform Plan"
@@ -309,8 +309,8 @@ jobs:
           echo "=========================================="
           echo "            TERRAFORM APPLY"
           echo "=========================================="
-          echo "Variables: bootstrap.tfvars"
-          echo "Backend:   bootstrap.aws.tfbackend"
+          echo "Variables: dev.tfvars"
+          echo "Backend:   dev.aws.tfbackend"
           echo "=========================================="
           echo ""
 

@@ -1,0 +1,3 @@
+bucket = "terraform-github-bootstrap-prod"
+key    = "terraform-github-bootstrap/terraform.tfstate"
+region = "us-east-1"

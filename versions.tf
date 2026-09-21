@@ -4,9 +4,10 @@ terraform {
 }
 
 provider "aws" {
+  region = var.aws_region
   default_tags {
     tags = {
-      fullstack = "github-eks"
+      fullstack = "github-actions-oidc-bootstrap"
     }
   }
 }

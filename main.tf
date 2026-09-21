@@ -14,7 +14,7 @@ resource "aws_iam_openid_connect_provider" "github" {
   }
 }
 
-module "core_auth_user_register" {
+/* module "core_auth_user_register" {
   source = "./modules/github-actions-role"
 
   role_name         = "github-actions-core-auth-user-register"
@@ -22,8 +22,6 @@ module "core_auth_user_register" {
 
   github_oidc_subs = [
     "repo:eltonfullstack@49503437/core-auth-user-register@1338921593:ref:refs/heads/develop",
-    "repo:eltonfullstack@49503437/core-auth-user-register@1338921593:ref:refs/heads/stage",
-    "repo:eltonfullstack@49503437/core-auth-user-register@1338921593:ref:refs/heads/main"
   ]
 
   oidc_provider_arn      = aws_iam_openid_connect_provider.github.arn
@@ -33,4 +31,4 @@ module "core_auth_user_register" {
   tags = {
     Environment = "global"
   }
-}
+} */

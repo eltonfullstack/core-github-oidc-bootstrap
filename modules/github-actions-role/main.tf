@@ -27,9 +27,7 @@ data "aws_iam_policy_document" "github_actions_assume_role" {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
 
-      values = [
-        var.github_oidc_sub
-      ]
+      values = var.github_oidc_subs
     }
   }
 }
@@ -51,7 +49,6 @@ resource "aws_iam_role" "github_actions" {
 
 resource "aws_iam_role_policy" "terraform_backend" {
   name = "${var.role_name}-terraform-backend"
-
   role = aws_iam_role.github_actions.id
 
   policy = jsonencode({
@@ -92,7 +89,6 @@ resource "aws_iam_role_policy" "terraform_backend" {
 
 resource "aws_iam_role_policy" "terraform_infrastructure" {
   name = "${var.role_name}-terraform-infrastructure"
-
   role = aws_iam_role.github_actions.id
 
   policy = jsonencode({

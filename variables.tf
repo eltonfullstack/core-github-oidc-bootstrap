@@ -26,6 +26,5 @@ variable "github_oidc_thumbprint" {
 variable "bootstrap_role_name" {
   description = "Nome da IAM Role utilizada pelo GitHub Actions para executar o Bootstrap."
   type        = string
-
-  default = "github-actions-oidc-bootstrap"
+  default     = "github-actions-oidc-bootstrap"
 }

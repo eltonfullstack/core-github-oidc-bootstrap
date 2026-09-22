@@ -44,7 +44,7 @@ jobs:
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-region: ${{ env.AWS_REGION }}
-          role-to-assume: arn:aws:iam::051826705770:role/github-actions-oidc-bootstrap
+          role-to-assume: arn:aws:iam::699073937968:role/github-actions-oidc-bootstrap
           role-session-name: github-actions-oidc-bootstrap
           audience: sts.amazonaws.com
 
@@ -188,7 +188,7 @@ jobs:
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-region: ${{ env.AWS_REGION }}
-          role-to-assume: arn:aws:iam::051826705770:role/github-actions-oidc-bootstrap
+          role-to-assume: arn:aws:iam::699073937968:role/github-actions-oidc-bootstrap
           role-session-name: github-actions-oidc-bootstrap
           audience: sts.amazonaws.com
 
@@ -266,7 +266,7 @@ jobs:
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-region: ${{ env.AWS_REGION }}
-          role-to-assume: arn:aws:iam::051826705770:role/github-actions-oidc-bootstrap
+          role-to-assume: arn:aws:iam::699073937968:role/github-actions-oidc-bootstrap
           role-session-name: github-actions-oidc-bootstrap
           audience: sts.amazonaws.com
 

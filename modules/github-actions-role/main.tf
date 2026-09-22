@@ -33,22 +33,21 @@ data "aws_iam_policy_document" "github_actions_assume_role" {
 }
 
 resource "aws_iam_role" "github_actions" {
-  name = var.role_name
-
+  name               = var.role_name
   assume_role_policy = data.aws_iam_policy_document.github_actions_assume_role.json
 
   tags = merge(
     {
       Project   = var.github_repository
       ManagedBy = "Terraform"
-      Purpose   = "GitHub Actions OIDC"
+      Purpose   = "GitHub Actions OIDC Bootstrap"
     },
     var.tags
   )
 }
 
-resource "aws_iam_role_policy" "terraform_backend" {
-  name = "${var.role_name}-terraform-backend"
+resource "aws_iam_role_policy" "bootstrap_infrastructure" {
+  name = "${var.role_name}-infrastructure"
   role = aws_iam_role.github_actions.id
 
   policy = jsonencode({
